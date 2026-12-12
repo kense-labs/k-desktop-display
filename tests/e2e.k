@@ -19,5 +19,18 @@ fn main() {
         assert(desktop_display::close_display(c, next) && !desktop_display::focus(c, next, true) && !c.focused);
     }
     assert(desktop_display::display_diagnostic(desktop_display::list_displays("bad", d)) == "invalid setup" && d.count == 2);
-    assert(proc_wait(server) == 0); print("E2E OK");
+    assert(proc_wait(server) == 0); native_test(); print("E2E OK");
+}
+
+fn native_test() {
+    var tmp = str(""); assert(temp_dir(tmp));
+    let dir = str(tmp, "/k-hidden-", clock_ns()); assert(make_dir(dir)); defer delete_dir(dir);
+    let source = str(dir, "/desktop_display.k"); let test = str(dir, "/hidden.k");
+    var core = str(""); var adapter = str("");
+    assert(read_file("desktop_display.k", core) && read_file("internal/hidden.k", adapter));
+    assert(write_file(source, core)); defer delete_file(source);
+    assert(write_file(test, adapter)); defer delete_file(test);
+    let cmd = str("k\0run\0", test, "\0\0");
+    let id = proc_spawn_ex(cmd, "", "", true, "", false, false);
+    assert(id > 0); defer proc_close(id); assert(proc_wait(id) == 0);
 }
